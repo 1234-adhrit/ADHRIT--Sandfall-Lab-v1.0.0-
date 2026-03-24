@@ -88,3 +88,7 @@ Wall and Erase stay visible in every filter.
 
 - If performance feels slow, lower the Speed value or paint fewer particles.
 - If the page looks blurry, check your browser zoom level.
+
+## Play Online
+
+https://adhrit-sandfall-lab.onrender.com
