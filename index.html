@@ -1,0 +1,1504 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sandfall Lab</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700&display=swap');
+
+    :root {
+      --bg-1: #0b0e14;
+      --bg-2: #151c2f;
+      --bg-3: #1e2a44;
+      --panel: rgba(255, 255, 255, 0.06);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --text: #f4f6fb;
+      --muted: #a7b3c9;
+      --accent: #f7b64b;
+      --accent-2: #4bb2f7;
+      --accent-3: #7ad37a;
+      --danger: #ff6b6b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% -10%, rgba(247, 182, 75, 0.12), transparent 60%),
+        radial-gradient(900px 700px at 90% 0%, rgba(75, 178, 247, 0.14), transparent 65%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2) 50%, var(--bg-3));
+      display: flex;
+      justify-content: center;
+      padding: 32px 20px 48px;
+    }
+
+    .app {
+      width: min(1100px, 100%);
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) 320px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Syne", "Space Grotesk", sans-serif;
+      font-size: clamp(28px, 4vw, 40px);
+      letter-spacing: 0.5px;
+    }
+
+    p.sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .board {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 18px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 14px;
+      background: #080a10;
+      display: block;
+      image-rendering: pixelated;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 18px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .group h2 {
+      font-size: 16px;
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--muted);
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 600;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      padding: 10px 12px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    button.active {
+      background: rgba(247, 182, 75, 0.2);
+      border-color: rgba(247, 182, 75, 0.8);
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    button.wide {
+      grid-column: span 2;
+    }
+
+    .slider {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .statline {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .tag {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Sandfall Lab</h1>
+      <p class="sub">Paint sand, water, ice, snow, steam, oil, acid, lava, plants, metal, and more. Watch the grains tumble and flow.</p>
+    </header>
+
+    <section class="board">
+      <canvas id="sand" width="640" height="420"></canvas>
+    </section>
+
+    <aside class="panel">
+      <div class="group">
+        <h2>Categories</h2>
+        <div class="buttons">
+          <button class="filter secondary" data-filter="nature">Nature</button>
+          <button class="filter secondary" data-filter="electricity">Electricity</button>
+          <button class="filter secondary" data-filter="fire">Fire</button>
+          <button class="filter secondary" data-filter="toxic">Toxic</button>
+          <button class="filter secondary" data-filter="artificial">Artificial</button>
+          <button class="filter active" data-filter="all">All</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Materials</h2>
+        <div class="buttons">
+          <button id="mat-sand" class="active" data-mat="1" data-category="nature">Sand 🟨</button>
+          <button id="mat-water" data-mat="2" data-category="nature electricity">Water 💧</button>
+          <button id="mat-ice" data-mat="11" data-category="nature">Ice 🧊</button>
+          <button id="mat-snow" data-mat="16" data-category="nature">Snow ❄️</button>
+          <button id="mat-steam" data-mat="12" data-category="nature fire">Steam ☁️</button>
+          <button id="mat-oil" data-mat="4" data-category="nature fire">Oil 🛢️</button>
+          <button id="mat-salt" data-mat="19" data-category="nature">Salt 🧂</button>
+          <button id="mat-acid" data-mat="9" data-category="toxic">Acid 🧪</button>
+          <button id="mat-mud" data-mat="17" data-category="nature">Mud 🟫</button>
+          <button id="mat-lava" data-mat="10" data-category="fire">Lava 🌋</button>
+          <button id="mat-fire" data-mat="5" data-category="fire">Fire 🔥</button>
+          <button id="mat-spark" data-mat="20" data-category="electricity fire">Spark ⚡</button>
+          <button id="mat-smoke" data-mat="6" data-category="fire">Smoke 💨</button>
+          <button id="mat-stone" data-mat="7" data-category="nature">Stone 🪨</button>
+          <button id="mat-glass" data-mat="18" data-category="fire artificial">Glass 🪟</button>
+          <button id="mat-wood" data-mat="8" data-category="nature fire">Wood 🪵</button>
+          <button id="mat-plant" data-mat="13" data-category="nature fire">Plant 🌿</button>
+          <button id="mat-metal" data-mat="14" data-category="electricity artificial">Metal 🔩</button>
+          <button id="mat-copper" data-mat="21" data-category="electricity artificial">Copper 🔶</button>
+          <button id="mat-magnet" data-mat="15" data-category="electricity artificial">Magnet 🧲</button>
+          <button id="mat-battery" data-mat="22" data-category="electricity artificial">Battery 🔋</button>
+          <button id="mat-light" data-mat="23" data-category="electricity artificial">Light 💡</button>
+          <button id="mat-wall" data-mat="3" data-category="utility artificial">Wall 🧱</button>
+          <button id="mat-erase" class="secondary wide" data-mat="0" data-category="utility">Erase 🧹</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Brush</h2>
+        <label class="slider">
+          Size: <span id="brushSizeValue" class="tag">6</span>
+          <input id="brushSize" type="range" min="2" max="14" value="6" />
+        </label>
+      </div>
+
+      <div class="group">
+        <h2>Sim</h2>
+        <label class="slider">
+          Speed: <span id="speedValue" class="tag">2</span>
+          <input id="speed" type="range" min="1" max="6" value="2" />
+        </label>
+        <label class="slider">
+          Temperature: <span id="tempValue" class="tag">0</span>
+          <input id="temperature" type="range" min="-5" max="5" value="0" />
+        </label>
+        <div class="buttons">
+          <button id="toggle">Pause</button>
+          <button id="clear" class="secondary">Clear</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Weather</h2>
+        <div class="buttons">
+          <button id="rainToggle" class="secondary">Rain</button>
+          <button id="snowToggle" class="secondary">Snow</button>
+          <button id="windToggle" class="secondary">Wind</button>
+        </div>
+        <label class="slider">
+          Rain Rate: <span id="rainValue" class="tag">3</span>
+          <input id="rainRate" type="range" min="0" max="10" value="3" />
+        </label>
+        <label class="slider">
+          Snow Rate: <span id="snowValue" class="tag">2</span>
+          <input id="snowRate" type="range" min="0" max="10" value="2" />
+        </label>
+        <label class="slider">
+          Wind: <span id="windValue" class="tag">0</span>
+          <input id="wind" type="range" min="-5" max="5" value="0" />
+        </label>
+      </div>
+
+      <div class="group">
+        <h2>Stats</h2>
+        <div class="statline"><span>Cells</span><span id="cellCount" class="tag">0</span></div>
+        <div class="statline"><span>Material</span><span id="matName" class="tag">Sand</span></div>
+      </div>
+
+      <p class="hint">Tip: Wire copper from a battery to a light to power it, then play with rain, snow, and temperature for big effects.</p>
+    </aside>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('sand');
+    const ctx = canvas.getContext('2d');
+
+    const EMPTY = 0;
+    const SAND = 1;
+    const WATER = 2;
+    const WALL = 3;
+    const OIL = 4;
+    const FIRE = 5;
+    const SMOKE = 6;
+    const STONE = 7;
+    const WOOD = 8;
+    const ACID = 9;
+    const LAVA = 10;
+    const ICE = 11;
+    const STEAM = 12;
+    const PLANT = 13;
+    const METAL = 14;
+    const MAGNET = 15;
+    const SNOW = 16;
+    const MUD = 17;
+    const GLASS = 18;
+    const SALT = 19;
+    const SPARK = 20;
+    const COPPER = 21;
+    const BATTERY = 22;
+    const LIGHT = 23;
+
+    const cellSize = 4;
+    const gridWidth = Math.floor(canvas.width / cellSize);
+    const gridHeight = Math.floor(canvas.height / cellSize);
+    const gridSize = gridWidth * gridHeight;
+
+    const cells = new Uint8Array(gridSize);
+    const life = new Uint8Array(gridSize);
+    const updated = new Uint8Array(gridSize);
+    const memory = new Uint8Array(gridSize);
+    const charge = new Uint16Array(gridSize);
+    const powerMap = new Uint8Array(gridSize);
+    const powerQueue = new Int32Array(gridSize);
+
+    const colors = {
+      [SAND]: '#f7b64b',
+      [WATER]: '#4bb2f7',
+      [WALL]: '#7ad37a',
+      [OIL]: '#b8892a',
+      [FIRE]: '#ff7a3c',
+      [SMOKE]: '#aab3c2',
+      [STONE]: '#9aa3b2',
+      [WOOD]: '#7a4c2f',
+      [ACID]: '#7cff8f',
+      [LAVA]: '#ff4d2d',
+      [ICE]: '#a3e3ff',
+      [STEAM]: '#cfe5ff',
+      [PLANT]: '#6fd37b',
+      [METAL]: '#b9c2d0',
+      [MAGNET]: '#e0565b',
+      [SNOW]: '#f4f8ff',
+      [MUD]: '#6b4b3a',
+      [GLASS]: '#7fd6ff',
+      [SALT]: '#f2e9d8',
+      [SPARK]: '#ffe45a',
+      [COPPER]: '#c77a38',
+      [BATTERY]: '#ffd166',
+      [LIGHT]: '#b9a24f'
+    };
+
+    const density = {
+      [EMPTY]: 0,
+      [SMOKE]: 1,
+      [FIRE]: 1,
+      [STEAM]: 1,
+      [OIL]: 2.8,
+      [SNOW]: 3.0,
+      [ICE]: 3.6,
+      [WATER]: 4,
+      [ACID]: 5,
+      [MUD]: 5.2,
+      [SALT]: 5.8,
+      [SPARK]: 0.8,
+      [SAND]: 6,
+      [LAVA]: 5.5,
+      [STONE]: 9,
+      [GLASS]: 9,
+      [METAL]: 12,
+      [COPPER]: 11,
+      [PLANT]: 100,
+      [WOOD]: 100,
+      [MAGNET]: 100,
+      [BATTERY]: 100,
+      [LIGHT]: 100,
+      [WALL]: 100
+    };
+
+    let activeMaterial = SAND;
+    let brushSize = 6;
+    let stepsPerFrame = 2;
+    let paused = false;
+    let temperature = 0;
+    let rainOn = false;
+    let snowOn = false;
+    let windEnabled = false;
+    let windStrength = 0;
+    let rainRate = 3;
+    let snowRate = 2;
+
+    const matName = document.getElementById('matName');
+    const cellCount = document.getElementById('cellCount');
+
+    function idx(x, y) {
+      return y * gridWidth + x;
+    }
+
+    function swap(i, j) {
+      const tmp = cells[i];
+      cells[i] = cells[j];
+      cells[j] = tmp;
+
+      const lifeTmp = life[i];
+      life[i] = life[j];
+      life[j] = lifeTmp;
+
+      const memTmp = memory[i];
+      memory[i] = memory[j];
+      memory[j] = memTmp;
+
+      const chargeTmp = charge[i];
+      charge[i] = charge[j];
+      charge[j] = chargeTmp;
+
+      updated[i] = 1;
+      updated[j] = 1;
+    }
+
+    function inBounds(x, y) {
+      return x >= 0 && x < gridWidth && y >= 0 && y < gridHeight;
+    }
+
+    function tryMove(i, nx, ny, canSwapTarget) {
+      if (!inBounds(nx, ny)) return false;
+      const ni = idx(nx, ny);
+      const target = cells[ni];
+      if (target === EMPTY || (canSwapTarget && canSwapTarget(target))) {
+        swap(i, ni);
+        return true;
+      }
+      return false;
+    }
+
+    function windDir() {
+      if (!windEnabled || windStrength === 0) return 0;
+      const magnitude = Math.min(Math.abs(windStrength), 5);
+      const chance = 0.15 * magnitude;
+      if (Math.random() < chance) return windStrength > 0 ? 1 : -1;
+      return 0;
+    }
+
+    function pickDir(biasChance) {
+      const drift = windDir();
+      if (drift !== 0 && Math.random() < biasChance) return drift;
+      return Math.random() > 0.5 ? -1 : 1;
+    }
+
+    function step() {
+      updated.fill(0);
+      for (let y = gridHeight - 1; y >= 0; y--) {
+        const leftToRight = Math.random() > 0.5;
+        if (leftToRight) {
+          for (let x = 0; x < gridWidth; x++) {
+            if (updated[idx(x, y)]) continue;
+            updateCell(x, y);
+          }
+        } else {
+          for (let x = gridWidth - 1; x >= 0; x--) {
+            if (updated[idx(x, y)]) continue;
+            updateCell(x, y);
+          }
+        }
+      }
+    }
+
+    function updateCell(x, y) {
+      const i = idx(x, y);
+      const type = cells[i];
+      if (type === EMPTY || type === WALL || type === GLASS || type === COPPER) {
+        updated[i] = 1;
+        return;
+      }
+
+      if (type === FIRE) {
+        handleFire(i, x, y);
+        return;
+      }
+
+      if (type === SPARK) {
+        handleSpark(i, x, y);
+        return;
+      }
+
+      if (type === BATTERY) {
+        handleBattery(i, x, y);
+        return;
+      }
+
+      if (type === LIGHT) {
+        handleLight(i, x, y);
+        return;
+      }
+
+      if (type === SMOKE) {
+        handleSmoke(i, x, y);
+        return;
+      }
+
+      if (type === STEAM) {
+        handleSteam(i, x, y);
+        return;
+      }
+
+      if (type === LAVA) {
+        handleLava(i, x, y);
+        return;
+      }
+
+      if (type === ACID) {
+        handleAcid(i, x, y);
+        return;
+      }
+
+      if (type === WOOD) {
+        handleWood(i, x, y);
+        return;
+      }
+
+      if (type === PLANT) {
+        handlePlant(i, x, y);
+        return;
+      }
+
+      if (type === MAGNET) {
+        handleMagnet(i, x, y);
+        return;
+      }
+
+      if (type === SNOW) {
+        handleSnow(i, x, y);
+        return;
+      }
+
+      if (type === MUD) {
+        handleMud(i, x, y);
+        return;
+      }
+
+      if (type === SALT) {
+        handleSalt(i, x, y);
+        return;
+      }
+
+      if (type === SAND) {
+        if (tryMove(i, x, y + 1, (t) => density[t] < density[SAND])) return;
+        const dir = Math.random() > 0.5 ? -1 : 1;
+        if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[SAND])) return;
+        tryMove(i, x - dir, y + 1, (t) => density[t] < density[SAND]);
+        updated[i] = 1;
+        return;
+      }
+
+      if (type === STONE) {
+        if (tryMove(i, x, y + 1, (t) => density[t] < density[STONE])) return;
+        if (Math.random() < 0.6) {
+          const dir = Math.random() > 0.5 ? -1 : 1;
+          if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[STONE])) return;
+          tryMove(i, x - dir, y + 1, (t) => density[t] < density[STONE]);
+        }
+        updated[i] = 1;
+        return;
+      }
+
+      if (type === ICE) {
+        handleIce(i, x, y);
+        return;
+      }
+
+      if (type === WATER) {
+        if (temperature <= -2 && Math.random() < 0.004 * Math.abs(temperature)) {
+          setCell(i, ICE);
+          updated[i] = 1;
+          return;
+        }
+        if (temperature >= 3 && Math.random() < 0.002 * temperature) {
+          setCell(i, STEAM);
+          updated[i] = 1;
+          return;
+        }
+        if (Math.random() < 0.06) {
+          for (const [nx, ny] of neighbors(x, y)) {
+            if (!inBounds(nx, ny)) continue;
+            const ni = idx(nx, ny);
+            if (cells[ni] === SAND && Math.random() < 0.35) {
+              setCell(ni, MUD);
+              updated[ni] = 1;
+              break;
+            }
+          }
+        }
+        if (tryMove(i, x, y + 1, (t) => density[t] < density[WATER])) return;
+        const dir = pickDir(0.35);
+        if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[WATER])) return;
+        if (tryMove(i, x - dir, y + 1, (t) => density[t] < density[WATER])) return;
+        if (tryMove(i, x + dir, y, (t) => density[t] < density[WATER])) return;
+        tryMove(i, x - dir, y, (t) => density[t] < density[WATER]);
+        updated[i] = 1;
+        return;
+      }
+
+      if (type === OIL) {
+        if (Math.random() < 0.12) {
+          updated[i] = 1;
+          return;
+        }
+        if (tryMove(i, x, y + 1, (t) => density[t] < density[OIL])) return;
+        const dir = pickDir(0.35);
+        if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[OIL])) return;
+        if (tryMove(i, x - dir, y + 1, (t) => density[t] < density[OIL])) return;
+        if (tryMove(i, x + dir, y, (t) => density[t] < density[OIL])) return;
+        tryMove(i, x - dir, y, (t) => density[t] < density[OIL]);
+        updated[i] = 1;
+      }
+
+      if (type === METAL) {
+        if (tryMove(i, x, y + 1, (t) => density[t] < density[METAL])) return;
+        const dir = pickDir(0.15);
+        if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[METAL])) return;
+        tryMove(i, x - dir, y + 1, (t) => density[t] < density[METAL]);
+        updated[i] = 1;
+      }
+    }
+
+    function setCell(i, type) {
+      if (type === SPARK) {
+        const underlying = cells[i] === SPARK ? memory[i] : cells[i];
+        cells[i] = SPARK;
+        memory[i] = underlying;
+        life[i] = 6 + Math.floor(Math.random() * 6);
+        charge[i] = 0;
+        return;
+      }
+
+      cells[i] = type;
+      memory[i] = 0;
+      charge[i] = 0;
+      if (type === FIRE) {
+        life[i] = 20 + Math.floor(Math.random() * 25);
+        return;
+      }
+      if (type === SMOKE) {
+        life[i] = 18 + Math.floor(Math.random() * 30);
+        return;
+      }
+      if (type === ACID) {
+        life[i] = 140 + Math.floor(Math.random() * 80);
+        return;
+      }
+      if (type === STEAM) {
+        life[i] = 30 + Math.floor(Math.random() * 30);
+        return;
+      }
+      life[i] = 0;
+    }
+
+    function neighbors(x, y) {
+      return [
+        [x, y - 1],
+        [x, y + 1],
+        [x - 1, y],
+        [x + 1, y]
+      ];
+    }
+
+    function restoreSpark(i, fallback) {
+      const base = memory[i];
+      if (base) {
+        cells[i] = base;
+      } else {
+        cells[i] = fallback;
+      }
+      memory[i] = 0;
+      life[i] = 0;
+    }
+
+    function moveSpark(from, to) {
+      restoreSpark(from, EMPTY);
+      updated[from] = 1;
+      const targetBase = cells[to];
+      cells[to] = SPARK;
+      memory[to] = targetBase;
+      life[to] = 5 + Math.floor(Math.random() * 6);
+      updated[to] = 1;
+    }
+
+    function handleSpark(i, x, y) {
+      if (life[i] > 0) life[i] -= 1;
+      if (life[i] === 0) {
+        restoreSpark(i, Math.random() < 0.3 ? SMOKE : EMPTY);
+        updated[i] = 1;
+        return;
+      }
+
+      const base = memory[i];
+      if (base === WATER && Math.random() < 0.12) {
+        setCell(i, STEAM);
+        updated[i] = 1;
+        return;
+      }
+
+      const conductorTargets = [];
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === WATER && Math.random() < 0.18) {
+          setCell(ni, STEAM);
+          restoreSpark(i, SMOKE);
+          updated[i] = 1;
+          updated[ni] = 1;
+          return;
+        }
+        if (target === OIL || target === WOOD || target === PLANT) {
+          setCell(ni, FIRE);
+        }
+        if (target === LIGHT) {
+          life[ni] = 24;
+          updated[ni] = 1;
+        }
+        if (target === METAL || target === MAGNET || target === WATER || target === COPPER) {
+          conductorTargets.push([nx, ny]);
+        }
+      }
+
+      if (conductorTargets.length && Math.random() < 0.7) {
+        const [nx, ny] = conductorTargets[Math.floor(Math.random() * conductorTargets.length)];
+        const ni = idx(nx, ny);
+        if (cells[ni] !== SPARK) {
+          moveSpark(i, ni);
+          return;
+        }
+      }
+
+      const dir = pickDir(0.8);
+      const moves = [
+        [x + dir, y - 1],
+        [x, y - 1],
+        [x + dir, y],
+        [x - dir, y]
+      ];
+
+      for (const [nx, ny] of moves) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        if (cells[ni] === EMPTY || cells[ni] === SMOKE || cells[ni] === STEAM) {
+          moveSpark(i, ni);
+          return;
+        }
+      }
+
+      updated[i] = 1;
+    }
+
+    function handleBattery(i, x, y) {
+      if (life[i] > 0) {
+        life[i] -= 1;
+        updated[i] = 1;
+        return;
+      }
+
+      const options = [];
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === EMPTY || target === SMOKE || target === STEAM || target === WATER || target === METAL || target === COPPER || target === MAGNET) {
+          options.push([nx, ny]);
+        }
+        if (target === LIGHT) {
+          life[ni] = 30;
+          updated[ni] = 1;
+        }
+      }
+
+      if (options.length && Math.random() < 0.35) {
+        const [nx, ny] = options[Math.floor(Math.random() * options.length)];
+        const ni = idx(nx, ny);
+        setCell(ni, SPARK);
+        updated[ni] = 1;
+        life[i] = 4 + Math.floor(Math.random() * 6);
+      } else {
+        life[i] = 2;
+      }
+      updated[i] = 1;
+    }
+
+    function handleLight(i, x, y) {
+      let powered = powerMap[i] === 1;
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === SPARK) powered = true;
+      }
+
+      if (powered) {
+        life[i] = 40;
+      } else if (life[i] > 0) {
+        life[i] -= 1;
+      }
+      updated[i] = 1;
+    }
+
+    function handleFire(i, x, y) {
+      if (life[i] > 0) life[i] -= 1;
+      if (life[i] === 0) {
+        setCell(i, Math.random() < 0.6 ? SMOKE : EMPTY);
+        updated[i] = 1;
+        return;
+      }
+
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === WATER) {
+          setCell(i, SMOKE);
+          setCell(ni, STEAM);
+          updated[i] = 1;
+          updated[ni] = 1;
+          return;
+        }
+        if (target === OIL || target === WOOD || target === PLANT) {
+          setCell(ni, FIRE);
+        }
+      }
+
+      const dir = pickDir(0.8);
+      if (tryMove(i, x, y - 1, (t) => t === EMPTY || t === SMOKE)) return;
+      if (tryMove(i, x + dir, y - 1, (t) => t === EMPTY || t === SMOKE)) return;
+      if (tryMove(i, x - dir, y - 1, (t) => t === EMPTY || t === SMOKE)) return;
+      if (tryMove(i, x + dir, y, (t) => t === EMPTY || t === SMOKE)) return;
+      tryMove(i, x - dir, y, (t) => t === EMPTY || t === SMOKE);
+      updated[i] = 1;
+    }
+
+    function handleSmoke(i, x, y) {
+      if (life[i] > 0) life[i] -= 1;
+      if (life[i] === 0) {
+        setCell(i, EMPTY);
+        updated[i] = 1;
+        return;
+      }
+
+      const dir = pickDir(0.8);
+      if (tryMove(i, x, y - 1, (t) => t === EMPTY)) return;
+      if (tryMove(i, x + dir, y - 1, (t) => t === EMPTY)) return;
+      if (tryMove(i, x - dir, y - 1, (t) => t === EMPTY)) return;
+      if (tryMove(i, x + dir, y, (t) => t === EMPTY)) return;
+      tryMove(i, x - dir, y, (t) => t === EMPTY);
+      updated[i] = 1;
+    }
+
+    function handleSteam(i, x, y) {
+      if (life[i] > 0) life[i] -= 1;
+      if (life[i] === 0) {
+        setCell(i, WATER);
+        updated[i] = 1;
+        return;
+      }
+
+      if (temperature <= -1 && Math.random() < 0.05 * Math.abs(temperature)) {
+        setCell(i, WATER);
+        updated[i] = 1;
+        return;
+      }
+
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        if (cells[ni] === ICE && Math.random() < 0.2) {
+          setCell(i, WATER);
+          updated[i] = 1;
+          return;
+        }
+      }
+
+      const dir = pickDir(0.8);
+      if (tryMove(i, x, y - 1, (t) => t === EMPTY || t === SMOKE || t === STEAM)) return;
+      if (tryMove(i, x + dir, y - 1, (t) => t === EMPTY || t === SMOKE || t === STEAM)) return;
+      if (tryMove(i, x - dir, y - 1, (t) => t === EMPTY || t === SMOKE || t === STEAM)) return;
+      if (tryMove(i, x + dir, y, (t) => t === EMPTY || t === SMOKE || t === STEAM)) return;
+      tryMove(i, x - dir, y, (t) => t === EMPTY || t === SMOKE || t === STEAM);
+      updated[i] = 1;
+    }
+
+    function handleLava(i, x, y) {
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === WATER) {
+          setCell(i, STONE);
+          setCell(ni, STEAM);
+          updated[i] = 1;
+          updated[ni] = 1;
+          return;
+        }
+        if (target === OIL || target === WOOD || target === PLANT) {
+          setCell(ni, FIRE);
+        }
+        if (target === SAND) {
+          const roll = Math.random();
+          if (roll < 0.15) {
+            setCell(ni, GLASS);
+          } else if (roll < 0.3) {
+            setCell(ni, STONE);
+          }
+        }
+      }
+
+      if (Math.random() < 0.18) {
+        updated[i] = 1;
+        return;
+      }
+
+      if (tryMove(i, x, y + 1, (t) => density[t] < density[LAVA])) return;
+      const dir = pickDir(0.25);
+      if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[LAVA])) return;
+      if (tryMove(i, x - dir, y + 1, (t) => density[t] < density[LAVA])) return;
+      if (tryMove(i, x + dir, y, (t) => density[t] < density[LAVA])) return;
+      tryMove(i, x - dir, y, (t) => density[t] < density[LAVA]);
+      updated[i] = 1;
+    }
+
+    function handleAcid(i, x, y) {
+      if (life[i] > 0) life[i] -= 1;
+      if (life[i] === 0) {
+        setCell(i, WATER);
+        updated[i] = 1;
+        return;
+      }
+
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === SAND || target === WOOD || target === PLANT) {
+          if (Math.random() < 0.18) {
+            setCell(ni, EMPTY);
+            updated[ni] = 1;
+          }
+        } else if (target === WALL || target === STONE || target === METAL || target === GLASS) {
+          if (Math.random() < 0.04) {
+            setCell(ni, EMPTY);
+            updated[ni] = 1;
+          }
+        }
+      }
+
+      if (Math.random() < 0.08) {
+        updated[i] = 1;
+        return;
+      }
+
+      if (tryMove(i, x, y + 1, (t) => density[t] < density[ACID])) return;
+      const dir = pickDir(0.35);
+      if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[ACID])) return;
+      if (tryMove(i, x - dir, y + 1, (t) => density[t] < density[ACID])) return;
+      if (tryMove(i, x + dir, y, (t) => density[t] < density[ACID])) return;
+      tryMove(i, x - dir, y, (t) => density[t] < density[ACID]);
+      updated[i] = 1;
+    }
+
+    function handleWood(i, x, y) {
+      if (life[i] > 0) {
+        if (Math.random() < 0.65) life[i] -= 1;
+        if (Math.random() < 0.18) {
+          const sparks = [
+            [x, y - 1],
+            [x - 1, y],
+            [x + 1, y]
+          ];
+          const [fx, fy] = sparks[Math.floor(Math.random() * sparks.length)];
+          if (inBounds(fx, fy)) {
+            const fi = idx(fx, fy);
+            if (cells[fi] === EMPTY) setCell(fi, FIRE);
+          }
+        }
+        if (life[i] === 0) {
+          setCell(i, Math.random() < 0.6 ? SMOKE : EMPTY);
+          updated[i] = 1;
+          return;
+        }
+        updated[i] = 1;
+        return;
+      }
+
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === FIRE || target === LAVA) {
+          if (Math.random() < 0.5) {
+            life[i] = 180 + Math.floor(Math.random() * 60);
+            updated[i] = 1;
+          }
+          return;
+        }
+        if (target === ACID && Math.random() < 0.15) {
+          setCell(i, EMPTY);
+          updated[i] = 1;
+          return;
+        }
+      }
+      updated[i] = 1;
+    }
+
+    function handlePlant(i, x, y) {
+      let nearWater = false;
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === WATER) nearWater = true;
+        if (target === FIRE || target === LAVA) {
+          setCell(i, FIRE);
+          updated[i] = 1;
+          return;
+        }
+        if (target === ACID && Math.random() < 0.2) {
+          setCell(i, EMPTY);
+          updated[i] = 1;
+          return;
+        }
+      }
+
+      if (nearWater && Math.random() < 0.03) {
+        const dirs = neighbors(x, y);
+        for (let n = 0; n < dirs.length; n++) {
+          const [nx, ny] = dirs[Math.floor(Math.random() * dirs.length)];
+          if (!inBounds(nx, ny)) continue;
+          const ni = idx(nx, ny);
+          if (cells[ni] === EMPTY) {
+            setCell(ni, PLANT);
+            updated[ni] = 1;
+            break;
+          }
+        }
+      }
+
+      updated[i] = 1;
+    }
+
+    function handleSnow(i, x, y) {
+      if (temperature >= 1 && Math.random() < 0.015 * temperature) {
+        setCell(i, WATER);
+        updated[i] = 1;
+        return;
+      }
+
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === FIRE || target === LAVA) {
+          setCell(i, WATER);
+          updated[i] = 1;
+          return;
+        }
+      }
+
+      if (Math.random() < 0.2) {
+        updated[i] = 1;
+        return;
+      }
+
+      if (tryMove(i, x, y + 1, (t) => density[t] < density[SNOW])) return;
+      const dir = pickDir(0.2);
+      if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[SNOW])) return;
+      tryMove(i, x - dir, y + 1, (t) => density[t] < density[SNOW]);
+      updated[i] = 1;
+    }
+
+    function handleMud(i, x, y) {
+      let nearWater = false;
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === WATER) nearWater = true;
+        if (target === FIRE || target === LAVA) {
+          setCell(i, SAND);
+          updated[i] = 1;
+          return;
+        }
+      }
+
+      if (!nearWater && Math.random() < 0.012) {
+        setCell(i, SAND);
+        updated[i] = 1;
+        return;
+      }
+
+      if (Math.random() < 0.22) {
+        updated[i] = 1;
+        return;
+      }
+
+      if (tryMove(i, x, y + 1, (t) => density[t] < density[MUD])) return;
+      const dir = pickDir(0.3);
+      if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[MUD])) return;
+      if (tryMove(i, x - dir, y + 1, (t) => density[t] < density[MUD])) return;
+      if (tryMove(i, x + dir, y, (t) => density[t] < density[MUD])) return;
+      tryMove(i, x - dir, y, (t) => density[t] < density[MUD]);
+      updated[i] = 1;
+    }
+
+    function handleSalt(i, x, y) {
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        if (cells[ni] === WATER && Math.random() < 0.35) {
+          setCell(i, WATER);
+          updated[i] = 1;
+          return;
+        }
+      }
+
+      if (Math.random() < 0.1) {
+        updated[i] = 1;
+        return;
+      }
+
+      if (tryMove(i, x, y + 1, (t) => density[t] < density[SALT])) return;
+      const dir = pickDir(0.25);
+      if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[SALT])) return;
+      tryMove(i, x - dir, y + 1, (t) => density[t] < density[SALT]);
+      updated[i] = 1;
+    }
+
+    function handleIce(i, x, y) {
+      if (temperature >= 2 && Math.random() < 0.01 * temperature) {
+        setCell(i, WATER);
+        updated[i] = 1;
+        return;
+      }
+
+      for (const [nx, ny] of neighbors(x, y)) {
+        if (!inBounds(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        const target = cells[ni];
+        if (target === FIRE || target === LAVA) {
+          setCell(i, WATER);
+          updated[i] = 1;
+          return;
+        }
+      }
+
+      if (Math.random() < 0.65) {
+        if (tryMove(i, x, y + 1, (t) => density[t] < density[ICE])) return;
+        const dir = Math.random() > 0.5 ? -1 : 1;
+        if (tryMove(i, x + dir, y + 1, (t) => density[t] < density[ICE])) return;
+        tryMove(i, x - dir, y + 1, (t) => density[t] < density[ICE]);
+      }
+      updated[i] = 1;
+    }
+
+    function handleMagnet(i, x, y) {
+      const radius = 6;
+      let pulls = 0;
+
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          if (pulls >= 6) break;
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!inBounds(nx, ny)) continue;
+          const ni = idx(nx, ny);
+          if (cells[ni] !== METAL || updated[ni]) continue;
+
+          const adx = Math.abs(dx);
+          const ady = Math.abs(dy);
+          let stepX = 0;
+          let stepY = 0;
+          if (adx >= ady) {
+            stepX = -Math.sign(dx);
+          } else {
+            stepY = -Math.sign(dy);
+          }
+
+          const tx = nx + stepX;
+          const ty = ny + stepY;
+          if (!inBounds(tx, ty)) continue;
+          const moved = tryMove(ni, tx, ty, (t) => t === EMPTY || t === SMOKE || t === STEAM);
+          if (!moved && stepX !== 0) {
+            const altTy = ny - Math.sign(dy);
+            if (inBounds(nx, altTy)) {
+              if (tryMove(ni, nx, altTy, (t) => t === EMPTY || t === SMOKE || t === STEAM)) {
+                pulls++;
+              }
+            }
+          } else if (moved) {
+            pulls++;
+          }
+        }
+        if (pulls >= 6) break;
+      }
+
+      updated[i] = 1;
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let count = 0;
+
+      for (let y = 0; y < gridHeight; y++) {
+        for (let x = 0; x < gridWidth; x++) {
+          const type = cells[idx(x, y)];
+          if (type === EMPTY) continue;
+          let fill = colors[type];
+          if (type === WOOD && life[idx(x, y)] > 0) {
+            fill = '#d97933';
+          }
+          if (type === LIGHT) {
+            fill = powerMap[idx(x, y)] || life[idx(x, y)] > 0 ? '#fff7c7' : '#b9a24f';
+          }
+          ctx.fillStyle = fill;
+          ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+          count++;
+        }
+      }
+
+      cellCount.textContent = count.toString();
+    }
+
+    function spawnDrops(type, count) {
+      for (let n = 0; n < count; n++) {
+        const x = Math.floor(Math.random() * gridWidth);
+        const y = Math.random() < 0.7 ? 0 : 1;
+        const i = idx(x, y);
+        if (cells[i] === EMPTY || cells[i] === SMOKE || cells[i] === STEAM) {
+          setCell(i, type);
+          updated[i] = 1;
+        }
+      }
+    }
+
+    function spawnWeather() {
+      if (rainOn && rainRate > 0) spawnDrops(WATER, rainRate);
+      if (snowOn && snowRate > 0) spawnDrops(SNOW, snowRate);
+    }
+
+    function isConductor(type) {
+      return type === COPPER || type === METAL || type === BATTERY || type === LIGHT;
+    }
+
+    function isFlammable(type) {
+      return type === OIL || type === WOOD || type === PLANT;
+    }
+
+    function computePower() {
+      powerMap.fill(0);
+      let head = 0;
+      let tail = 0;
+
+      for (let i = 0; i < gridSize; i++) {
+        if (cells[i] === BATTERY) {
+          powerMap[i] = 1;
+          powerQueue[tail++] = i;
+        }
+      }
+
+      while (head < tail) {
+        const current = powerQueue[head++];
+        const x = current % gridWidth;
+        const y = Math.floor(current / gridWidth);
+
+        for (const [nx, ny] of neighbors(x, y)) {
+          if (!inBounds(nx, ny)) continue;
+          const ni = idx(nx, ny);
+          if (powerMap[ni]) continue;
+          if (isConductor(cells[ni])) {
+            powerMap[ni] = 1;
+            powerQueue[tail++] = ni;
+          }
+        }
+      }
+    }
+
+    function applyElectricalHeating() {
+      for (let y = 0; y < gridHeight; y++) {
+        for (let x = 0; x < gridWidth; x++) {
+          const i = idx(x, y);
+          const type = cells[i];
+          if (!isFlammable(type)) {
+            if (charge[i] > 0) charge[i] -= 1;
+            continue;
+          }
+
+          let poweredNeighbor = false;
+          for (const [nx, ny] of neighbors(x, y)) {
+            if (!inBounds(nx, ny)) continue;
+            const ni = idx(nx, ny);
+            if (powerMap[ni] && (cells[ni] === COPPER || cells[ni] === METAL || cells[ni] === BATTERY)) {
+              poweredNeighbor = true;
+              break;
+            }
+          }
+
+          if (poweredNeighbor) {
+            charge[i] = Math.min(charge[i] + 1, 600);
+            if (charge[i] >= 300) {
+              setCell(i, FIRE);
+              charge[i] = 0;
+            }
+          } else if (charge[i] > 0) {
+            charge[i] -= 1;
+          }
+        }
+      }
+    }
+
+    function setActiveMaterial(mat) {
+      activeMaterial = mat;
+      const nameMap = {
+        [SAND]: 'Sand',
+        [WATER]: 'Water',
+        [WALL]: 'Wall',
+        [OIL]: 'Oil',
+        [FIRE]: 'Fire',
+        [SMOKE]: 'Smoke',
+        [STONE]: 'Stone',
+        [WOOD]: 'Wood',
+        [ACID]: 'Acid',
+        [LAVA]: 'Lava',
+        [ICE]: 'Ice',
+        [STEAM]: 'Steam',
+        [PLANT]: 'Plant',
+        [METAL]: 'Metal',
+        [MAGNET]: 'Magnet',
+        [SNOW]: 'Snow',
+        [MUD]: 'Mud',
+        [GLASS]: 'Glass',
+        [SALT]: 'Salt',
+        [SPARK]: 'Spark',
+        [COPPER]: 'Copper',
+        [BATTERY]: 'Battery',
+        [LIGHT]: 'Light',
+        [EMPTY]: 'Erase'
+      };
+      matName.textContent = nameMap[mat];
+      document.querySelectorAll('[data-mat]').forEach(button => {
+        button.classList.toggle('active', Number(button.dataset.mat) === mat);
+      });
+    }
+
+    function paintAt(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.floor((clientX - rect.left) / rect.width * gridWidth);
+      const y = Math.floor((clientY - rect.top) / rect.height * gridHeight);
+      const radius = brushSize;
+      const r2 = radius * radius;
+
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          if (dx * dx + dy * dy > r2) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!inBounds(nx, ny)) continue;
+          const i = idx(nx, ny);
+          setCell(i, activeMaterial);
+        }
+      }
+    }
+
+    let painting = false;
+    canvas.addEventListener('pointerdown', (event) => {
+      painting = true;
+      canvas.setPointerCapture(event.pointerId);
+      paintAt(event.clientX, event.clientY);
+    });
+
+    canvas.addEventListener('pointermove', (event) => {
+      if (!painting) return;
+      paintAt(event.clientX, event.clientY);
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      painting = false;
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      painting = false;
+    });
+
+    document.getElementById('brushSize').addEventListener('input', (event) => {
+      brushSize = Number(event.target.value);
+      document.getElementById('brushSizeValue').textContent = brushSize.toString();
+    });
+
+    document.getElementById('speed').addEventListener('input', (event) => {
+      stepsPerFrame = Number(event.target.value);
+      document.getElementById('speedValue').textContent = stepsPerFrame.toString();
+    });
+
+    document.getElementById('temperature').addEventListener('input', (event) => {
+      temperature = Number(event.target.value);
+      document.getElementById('tempValue').textContent = temperature.toString();
+    });
+
+    function setToggle(button, isOn) {
+      button.classList.toggle('active', isOn);
+      button.classList.toggle('secondary', !isOn);
+    }
+
+    function applyFilter(filter) {
+      document.querySelectorAll('[data-mat]').forEach(button => {
+        const categories = (button.dataset.category || '').split(' ');
+        const show = filter === 'all' || categories.includes(filter) || categories.includes('utility');
+        button.style.display = show ? '' : 'none';
+      });
+    }
+
+    const filterButtons = document.querySelectorAll('[data-filter]');
+    filterButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const filter = button.dataset.filter;
+        filterButtons.forEach(btn => setToggle(btn, btn === button));
+        applyFilter(filter);
+      });
+    });
+
+    const rainToggle = document.getElementById('rainToggle');
+    const snowToggle = document.getElementById('snowToggle');
+    const windToggle = document.getElementById('windToggle');
+
+    rainToggle.addEventListener('click', () => {
+      rainOn = !rainOn;
+      setToggle(rainToggle, rainOn);
+    });
+
+    snowToggle.addEventListener('click', () => {
+      snowOn = !snowOn;
+      setToggle(snowToggle, snowOn);
+    });
+
+    windToggle.addEventListener('click', () => {
+      windEnabled = !windEnabled;
+      setToggle(windToggle, windEnabled);
+    });
+
+    document.getElementById('rainRate').addEventListener('input', (event) => {
+      rainRate = Number(event.target.value);
+      document.getElementById('rainValue').textContent = rainRate.toString();
+    });
+
+    document.getElementById('snowRate').addEventListener('input', (event) => {
+      snowRate = Number(event.target.value);
+      document.getElementById('snowValue').textContent = snowRate.toString();
+    });
+
+    document.getElementById('wind').addEventListener('input', (event) => {
+      windStrength = Number(event.target.value);
+      document.getElementById('windValue').textContent = windStrength.toString();
+    });
+
+    document.getElementById('toggle').addEventListener('click', (event) => {
+      paused = !paused;
+      event.target.textContent = paused ? 'Play' : 'Pause';
+    });
+
+    document.getElementById('clear').addEventListener('click', () => {
+      cells.fill(EMPTY);
+      life.fill(0);
+      memory.fill(0);
+      charge.fill(0);
+      powerMap.fill(0);
+    });
+
+    document.querySelectorAll('[data-mat]').forEach(button => {
+      button.addEventListener('click', () => {
+        setActiveMaterial(Number(button.dataset.mat));
+      });
+    });
+
+    function tick() {
+      computePower();
+      if (!paused) {
+        applyElectricalHeating();
+        for (let i = 0; i < stepsPerFrame; i++) step();
+        spawnWeather();
+      }
+      render();
+      requestAnimationFrame(tick);
+    }
+
+    tick();
+  </script>
+</body>
+</html>
